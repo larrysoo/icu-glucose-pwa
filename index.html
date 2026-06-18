@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d6e7c">
+<title>ICU 血糖管理 · Glucose Management</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ICU 血糖">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="backBtn" class="icon-btn" hidden aria-label="返回">‹</button>
+  <h1 id="title">ICU 血糖管理</h1>
+  <span class="ver">第四版 · 2024</span>
+</header>
+
+<main id="view" class="view"></main>
+
+<footer class="disclaimer">
+  本工具依「花蓮慈濟醫院 成人加護病房血糖異常處理指引（2024/02/20 第四版）」製作，僅供受訓臨床人員床邊參考。
+  劑量請對照原始流程圖核對；不可取代臨床判斷。
+</footer>
+
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

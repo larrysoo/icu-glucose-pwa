@@ -1,0 +1,17 @@
+{
+  "name": "ICU 血糖管理 Glucose Management",
+  "short_name": "ICU 血糖",
+  "description": "床邊 ICU 血糖管理計算與指引（花蓮慈濟 2024 第四版）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f7",
+  "theme_color": "#0d6e7c",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
