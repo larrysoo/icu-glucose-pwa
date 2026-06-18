@@ -73,6 +73,7 @@ views.home = () => ({ title:'ICU 血糖管理', body:`
     ${tile('infusion','🩸','重症 Insulin Infusion','Critical care 起始/調整')}
     ${tile('convert','🔁','Infusion → 皮下','轉換劑量')}
     ${tile('na','🧂','Na 校正','高血糖鈉校正')}
+    ${tile('potassium','⚡','鉀離子補充','K⁺ replacement (weight-based)')}
     ${tile('hypo','⬇️','低血糖','Hypoglycemia 處置')}
     ${tile('dka','🧪','DKA','糖尿病酮酸血症')}
     ${tile('hhs','💧','HHS','高滲透壓狀態')}
@@ -308,6 +309,78 @@ function initNa(){
       <div class="lbl">校正後 Corrected Na</div>
       <div class="kv"><span>係數 2.4</span><b>${f(2.4).toFixed(1)} mEq/L</b></div>
       <div class="kv"><span>係數 1.6</span><b>${f(1.6).toFixed(1)} mEq/L</b></div></div>`;
+  }
+  update();
+}
+
+/* ---- Potassium replacement (weight-based, serum-K tiered) ----
+   NOT from the 2024 institutional protocol — added clinical logic. */
+const K_TIERS = [ /* [loInclusive, hiInclusive, mEqPerKg, label] */
+  [3.0, 3.4, 0.25],
+  [2.5, 2.9, 0.50],
+  [-Infinity, 2.4, 0.75],
+];
+const K_ROUTES = {
+  periph:{ label:'周邊 IV', cap:20, rate:'≤ 10 mEq/hr', note:'稀釋 ≤ 40 mEq/L；周邊高濃度易靜脈炎' },
+  central:{ label:'中央 IV', cap:40, rate:'≤ 20 mEq/hr', note:'需連續心電圖監測' },
+  po:{ label:'口服 PO', cap:40, rate:'分次', note:'腸胃道刺激；可重複給' },
+};
+views.potassium = () => ({ title:'鉀離子補充 K⁺', body:`
+  <div class="banner">⚠️ 此模組非 2024 院內指引內容，為依「血清 K 分層 × 體重」加入之計算工具（每劑 mEq/kg）。給藥前請依臨床核對。</div>
+  <div class="card">
+    <label class="field">體重 Weight (kg)
+      <input type="number" id="kWt" inputmode="decimal" placeholder="例 70"></label>
+    <label class="field">血清鉀 Serum K⁺ (mEq/L)
+      <input type="number" id="kK" inputmode="decimal" placeholder="例 2.8" step="0.1"></label>
+    <label class="field">途徑 Route
+      <div class="segs" id="kRoute">
+        <div class="seg on" data-v="periph">周邊 IV</div>
+        <div class="seg" data-v="central">中央 IV</div>
+        <div class="seg" data-v="po">口服 PO</div>
+      </div></label>
+    <div id="kOut"></div>
+    <h3>分層 Tiers（每劑 mEq/kg）</h3>
+    <div id="kTbl"></div>
+  </div>
+  <div class="card">
+    <h3>安全提醒 Cautions</h3>
+    <ul class="tight">
+      <li>給鉀前確認 <b>腎功能與尿量</b>；少尿 / AKI / 高血鉀 → 暫停並重新評估</li>
+      <li>低血鉀常合併 <b>低血鎂</b> — 同時補鎂否則難矯正</li>
+      <li>每劑後 <b>recheck K⁺</b> 再決定下一劑</li>
+      <li>輸注速率 / 濃度依途徑（見上方）；快速靜脈補鉀須心電圖監測</li>
+    </ul>
+  </div>`, init:initK });
+
+function initK(){
+  let route='periph';
+  segPick('kRoute', v=>{route=v; update();});
+  ['kWt','kK'].forEach(id=>el(id).addEventListener('input', update));
+  function tierFor(k){ return K_TIERS.find(t=>k>=t[0]&&k<=t[1]); }
+  function update(){
+    const r = K_ROUTES[route];
+    el('kTbl').innerHTML = `<table class="tbl"><tr><th>K⁺ (mEq/L)</th><th>mEq/kg</th></tr>
+      <tr><td>3.0–3.4</td><td class="num">0.25</td></tr>
+      <tr><td>2.5–2.9</td><td class="num">0.50</td></tr>
+      <tr><td>&lt; 2.5</td><td class="num">0.75</td></tr></table>
+      <p class="muted">途徑：${r.label} · 速率 ${r.rate} · 每劑上限 ${r.cap} mEq · ${r.note}</p>`;
+    const wt = num('kWt'), k = num('kK');
+    const out = el('kOut');
+    if (wt==null || wt<=0 || k==null){ out.innerHTML=''; return; }
+    if (k > 5.0){ out.innerHTML = box('danger','高血鉀 Hyperkalemia',`K⁺ ${r1(k)} mEq/L`,'勿補鉀；評估降鉀處置。'); return; }
+    if (k >= 3.5){ out.innerHTML = box('ok','已達目標 At goal',`K⁺ ${r1(k)} mEq/L ≥ 3.5`,'無需急性補充（依臨床維持）。'); return; }
+    const t = tierFor(k);
+    const perKg = t[2];
+    const total = perKg*wt;
+    const cap = r.cap;
+    const doses = Math.ceil(total/cap);
+    const each = total/doses;
+    out.innerHTML = box(k<2.5?'warn':'ok','建議補鉀 Replacement',
+      `<span class="big">${r1(total)} mEq</span>`,
+      `${perKg} mEq/kg × ${r1(wt)} kg · ${K_ROUTES[route].label}` +
+      (doses>1 ? `<br>分 <b>${doses}</b> 劑，每劑 ~${r1(each)} mEq（上限 ${cap} mEq）` :
+                 `<br>單劑 ≤ 上限 ${cap} mEq`) +
+      `<br>速率 ${r.rate}；每劑後 recheck K⁺。`);
   }
   update();
 }

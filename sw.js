@@ -1,5 +1,5 @@
 /* ICU Glucose PWA service worker — offline app shell + protocol pages */
-const CACHE = 'icu-glucose-v1';
+const CACHE = 'icu-glucose-v2';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
